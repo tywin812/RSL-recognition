@@ -1,0 +1,12 @@
+_target_: rsl.data.augment.video.VideoAugment
+p_flip: 0.5
+scale_range: [0.85, 1.15]
+rotate_deg: 10.0
+shift: 0.1
+p_affine: 0.8
+brightness: 0.2
+contrast: 0.2
+saturation: 0.2
+p_color: 0.8
+p_gray: 0.05
+pad_value: ${data.dataset.pad_value}

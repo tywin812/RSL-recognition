@@ -1,0 +1,168 @@
+# Full pipeline: dvc repro  (single stage: dvc repro train@skeleton)
+# Raw data is tracked by .dvc files created with scripts/download_data.sh (dvc import-url).
+stages:
+  unpack_videos:
+    cmd: python -m rsl.cli.unpack data/raw/slovo.zip data/raw/slovo
+    deps:
+      - data/raw/slovo.zip
+    outs:
+      - data/raw/slovo
+
+  split:
+    cmd: python -m rsl.cli.split
+    deps:
+      - data/raw/slovo/annotations.csv
+      - src/rsl/cli/split.py
+      - src/rsl/data/split.py
+      - src/rsl/data/annotations.py
+    params:
+      - configs/split.yaml:
+    outs:
+      - splits/train_val_split.csv
+      - splits/classes.txt
+    metrics:
+      - metrics/split.json:
+          cache: false
+
+  prepare_landmarks:
+    cmd: python -m rsl.cli.prepare_landmarks
+    deps:
+      - data/raw/slovo_mediapipe.json
+      - data/raw/slovo/annotations.csv
+      - src/rsl/cli/prepare_landmarks.py
+      - src/rsl/data/landmarks
+    outs:
+      - data/processed/landmarks.npz
+    metrics:
+      - metrics/landmarks.json:
+          cache: false
+
+  prepare_videos:
+    cmd: python -m rsl.cli.prepare_videos
+    deps:
+      - data/raw/slovo
+      - src/rsl/cli/prepare_videos.py
+      - src/rsl/data/video.py
+    params:
+      - configs/prepare_videos.yaml:
+    outs:
+      - data/processed/videos_256
+
+  train:
+    foreach:
+      skeleton:
+        data: data/processed/landmarks.npz
+        data_cfg: skeleton
+        model_cfg: skeleton_transformer
+      rgb:
+        data: data/processed/videos_256
+        data_cfg: rgb
+        model_cfg: mvit_v2_s
+    do:
+      cmd: python -m rsl.cli.train experiment=${key}
+      deps:
+        - ${item.data}
+        - splits/train_val_split.csv
+        - splits/classes.txt
+        - src/rsl/data
+        - src/rsl/models
+        - src/rsl/cli/train.py
+      params:
+        - configs/config.yaml:
+        - configs/experiment/${key}.yaml:
+        - configs/trainer/default.yaml:
+        - configs/data/${item.data_cfg}.yaml:
+        - configs/augment/${item.data_cfg}.yaml:
+        - configs/model/${item.model_cfg}.yaml:
+      outs:
+        - models/${key}/best.ckpt
+        - models/${key}/classes.txt
+        - models/${key}/config.yaml
+        - models/${key}/mlflow_run_id.txt:
+            cache: false
+
+  evaluate:
+    foreach:
+      skeleton:
+        data: data/processed/landmarks.npz
+      rgb:
+        data: data/processed/videos_256
+    do:
+      cmd: python -m rsl.cli.evaluate experiment=${key}
+      deps:
+        - ${item.data}
+        - models/${key}/best.ckpt
+        - src/rsl/evaluation
+        - src/rsl/cli/evaluate.py
+      outs:
+        - predictions/${key}_val.npz
+        - predictions/${key}_test.npz
+        - reports/${key}_val_confused_pairs.csv:
+            cache: false
+        - reports/${key}_test_confused_pairs.csv:
+            cache: false
+        - reports/${key}_val_worst_classes.csv:
+            cache: false
+        - reports/${key}_test_worst_classes.csv:
+            cache: false
+      metrics:
+        - metrics/${key}.json:
+            cache: false
+
+  ensemble:
+    cmd: python -m rsl.cli.ensemble
+    deps:
+      - predictions/skeleton_val.npz
+      - predictions/skeleton_test.npz
+      - predictions/rgb_val.npz
+      - predictions/rgb_test.npz
+      - src/rsl/evaluation
+      - src/rsl/cli/ensemble.py
+    params:
+      - configs/ensemble.yaml:
+    outs:
+      - models/onnx/ensemble.json:
+          cache: false
+      - predictions/ensemble_val.npz
+      - predictions/ensemble_test.npz
+    plots:
+      - reports/ensemble_weight_curve.csv:
+          x: w
+          y: top1
+          cache: false
+    metrics:
+      - metrics/ensemble.json:
+          cache: false
+
+  export:
+    foreach:
+      skeleton:
+        data: data/processed/landmarks.npz
+      rgb:
+        data: data/processed/videos_256
+    do:
+      cmd: python -m rsl.cli.export experiment=${key}
+      deps:
+        - ${item.data}
+        - models/${key}/best.ckpt
+        - src/rsl/export
+        - src/rsl/cli/export.py
+      outs:
+        - models/onnx/${key}.onnx
+        - models/onnx/${key}.json:
+            cache: false
+
+  benchmark:
+    cmd: python -m rsl.cli.benchmark
+    deps:
+      - models/onnx/skeleton.onnx
+      - models/onnx/rgb.onnx
+      - models/onnx/ensemble.json
+      - models/mediapipe/hand_landmarker.task
+      - src/rsl/inference
+    params:
+      - configs/benchmark.yaml:
+      - configs/inference/default.yaml:
+    metrics:
+      - metrics/latency.json:
+          cache: false

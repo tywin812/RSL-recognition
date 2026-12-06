@@ -1,0 +1,55 @@
+# Branch-level config used by train / evaluate / export.
+# Select a branch with experiment=<name>: skeleton, rgb, debug_skeleton, debug_rgb.
+defaults:
+  - paths: default
+  - logger: mlflow
+  - trainer: default
+  - augment: skeleton
+  - data: skeleton
+  - model: skeleton_transformer
+  - _self_
+  - experiment: skeleton
+
+stage: train
+name: skeleton
+seed: 42
+deterministic: false
+exclude_classes: [no_event, "---"]
+
+optimizer:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 0.05
+  betas: [0.9, 0.999]
+scheduler:
+  warmup_fraction: 0.05
+  min_lr_ratio: 0.01
+loss:
+  label_smoothing: 0.1
+head_lr_mult: 1.0
+
+checkpoint:
+  monitor: val/top1
+  mode: max
+early_stopping:
+  enabled: false
+  patience: 30
+
+eval:
+  splits: [val, test]
+
+export:
+  opset: 18
+  dynamo: true
+  atol: 1.0e-3
+  example_batch: 2
+  log_to_mlflow: true
+
+hydra:
+  run:
+    dir: outputs/${name}/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${hydra.job.num}
+  job:
+    chdir: false

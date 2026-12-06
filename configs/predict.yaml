@@ -1,0 +1,12 @@
+defaults:
+  - inference: default
+  - _self_
+video: null
+mode: fast
+top_k: 5
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  job:
+    chdir: false

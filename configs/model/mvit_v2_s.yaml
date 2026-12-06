@@ -1,0 +1,7 @@
+_target_: rsl.models.video_classifier.VideoClassifier
+arch: mvit_v2_s
+pretrained: true
+weights: KINETICS400_V1
+num_frames: ${data.dataset.num_frames}
+head_dropout: 0.5
+stochastic_depth_prob: 0.2

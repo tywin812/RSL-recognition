@@ -1,0 +1,20 @@
+# Settings of the inference library (rsl.inference.SignPredictor / StreamRecognizer).
+# Plain YAML without interpolations: can be loaded with OmegaConf.load() by the web service.
+model_dir: models/onnx
+hand_landmarker: models/mediapipe/hand_landmarker.task
+skeleton_name: skeleton
+rgb_name: rgb
+# null -> weight from models/onnx/ensemble.json (chosen on validation)
+ensemble_weight: null
+providers: [CUDAExecutionProvider, CPUExecutionProvider]
+threads: null
+top_k: 5
+max_side: 640
+stream:
+  window: 64
+  min_frames: 16
+  stride: 8
+  threshold: 0.5
+  ema: 0.5
+  reset_gap: 2
+  min_hand_frames: 0.2

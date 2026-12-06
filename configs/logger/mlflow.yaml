@@ -1,0 +1,3 @@
+tracking_uri: ${oc.env:MLFLOW_TRACKING_URI,sqlite:///mlflow.db}
+experiment_name: slovo-rsl
+log_checkpoint: true

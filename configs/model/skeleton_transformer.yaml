@@ -1,0 +1,13 @@
+_target_: rsl.models.skeleton_transformer.SkeletonTransformer
+max_frames: ${data.dataset.num_frames}
+dim: 256
+depth: 6
+num_heads: 8
+mlp_ratio: 2.0
+dropout: 0.2
+drop_path: 0.1
+head_dropout: 0.3
+conv_kernel: 7
+use_local: true
+use_velocity: true
+use_distances: true

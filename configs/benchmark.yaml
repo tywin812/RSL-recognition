@@ -1,0 +1,16 @@
+defaults:
+  - paths: default
+  - logger: mlflow
+  - inference: default
+  - _self_
+stage: benchmark
+exclude_classes: [no_event, "---"]
+video_dir: ${paths.slovo_dir}
+num_videos: 100
+warmup: 5
+stream: ${inference.stream}
+hydra:
+  run:
+    dir: outputs/benchmark/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

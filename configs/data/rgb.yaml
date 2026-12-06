@@ -1,0 +1,24 @@
+_target_: rsl.data.datamodule.SlovoDataModule
+annotations: ${paths.annotations}
+split_file: ${paths.split_file}
+classes_file: ${paths.classes_file}
+exclude_classes: ${exclude_classes}
+num_classes_subset: null
+subset_seed: ${seed}
+batch_size: 8
+eval_batch_size: 16
+num_workers: 12
+pin_memory: true
+limit_per_split: null
+dataset:
+  _target_: rsl.data.datasets.VideoDataset
+  _partial_: true
+  video_dir: ${paths.videos}
+  extension: .mp4
+  num_frames: 32
+  interval: 2
+  size: 224
+  mean: [0.45, 0.45, 0.45]
+  std: [0.225, 0.225, 0.225]
+  pad_value: 114
+  augment: ${augment}

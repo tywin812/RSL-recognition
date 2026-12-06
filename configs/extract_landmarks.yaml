@@ -1,0 +1,14 @@
+defaults:
+  - paths: default
+  - _self_
+stage: extract_landmarks
+source_dir: ${paths.slovo_dir}
+output: ${paths.landmarks_mediapipe}
+max_side: 640
+num_workers: 8
+stats_file: ${paths.metrics_dir}/landmarks_mediapipe.json
+hydra:
+  run:
+    dir: outputs/extract_landmarks/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

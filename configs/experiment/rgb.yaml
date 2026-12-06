@@ -1,0 +1,19 @@
+# @package _global_
+# RGB branch: MViTv2-S pretrained on Kinetics-400, fine-tuned on 32 frames with interval 2.
+defaults:
+  - override /augment: rgb
+  - override /data: rgb
+  - override /model: mvit_v2_s
+
+name: rgb
+optimizer:
+  lr: 1.0e-4
+  weight_decay: 0.05
+head_lr_mult: 10.0
+trainer:
+  max_epochs: 30
+  precision: bf16-mixed
+  accumulate_grad_batches: 4
+early_stopping:
+  enabled: true
+  patience: 8

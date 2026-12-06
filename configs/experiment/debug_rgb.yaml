@@ -1,0 +1,10 @@
+# @package _global_
+# Fast RGB pipeline check on 100 classes.
+defaults:
+  - rgb
+
+name: debug_rgb
+data:
+  num_classes_subset: 100
+trainer:
+  max_epochs: 10

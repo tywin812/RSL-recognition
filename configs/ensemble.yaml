@@ -1,0 +1,14 @@
+defaults:
+  - paths: default
+  - logger: mlflow
+  - _self_
+stage: ensemble
+skeleton: skeleton
+rgb: rgb
+grid_step: 0.05
+metric: top1
+hydra:
+  run:
+    dir: outputs/ensemble/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

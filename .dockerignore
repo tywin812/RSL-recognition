@@ -1,0 +1,14 @@
+.git
+.venv
+.dvc/cache
+.dvc/tmp
+data
+outputs
+multirun
+mlruns
+mlartifacts
+mlflow.db
+predictions
+lightning_logs
+**/__pycache__
+*.pdf

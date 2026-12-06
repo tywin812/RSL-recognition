@@ -1,0 +1,10 @@
+# @package _global_
+# Fast pipeline check on 100 classes.
+defaults:
+  - skeleton
+
+name: debug_skeleton
+data:
+  num_classes_subset: 100
+trainer:
+  max_epochs: 60

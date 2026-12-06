@@ -1,0 +1,14 @@
+defaults:
+  - paths: default
+  - _self_
+stage: prepare_videos
+source_dir: ${paths.slovo_dir}
+max_side: 256
+# true only for untrimmed sources (e.g. Slovo 360p): keeps frames [begin, end] from annotations
+trim_by_annotation: false
+num_workers: 8
+hydra:
+  run:
+    dir: outputs/prepare_videos/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

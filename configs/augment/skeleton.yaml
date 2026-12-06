@@ -1,0 +1,15 @@
+_target_: rsl.data.augment.skeleton.SkeletonAugment
+p_flip: 0.5
+speed_range: [0.8, 1.2]
+p_speed: 0.5
+crop_range: [0.8, 1.0]
+p_crop: 0.3
+rotate_deg: 15.0
+scale_range: [0.8, 1.2]
+shear: 0.15
+shift: 0.1
+p_affine: 0.8
+noise_std: 0.01
+p_frame_drop: 0.1
+p_hand_drop: 0.05
+p_finger_drop: 0.05

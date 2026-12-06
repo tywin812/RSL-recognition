@@ -1,0 +1,6 @@
+# @package _global_
+# Skeleton branch trained on landmarks re-extracted with our MediaPipe extractor (same as the service).
+name: skeleton
+data:
+  dataset:
+    landmarks_path: ${paths.landmarks_mediapipe}

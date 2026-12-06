@@ -1,0 +1,31 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/iterative/dvc
+    rev: 3.56.0
+    hooks:
+      - id: dvc-pre-commit
+        additional_dependencies: [".[all]"]
+        language_version: python3
+        stages: [pre-commit]
+      - id: dvc-pre-push
+        additional_dependencies: [".[all]"]
+        language_version: python3
+        stages: [pre-push]
+      - id: dvc-post-checkout
+        additional_dependencies: [".[all]"]
+        language_version: python3
+        stages: [post-checkout]
+        always_run: true

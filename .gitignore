@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Hydra / Lightning / MLflow run outputs
+outputs/
+multirun/
+lightning_logs/
+mlruns/
+mlartifacts/
+mlflow.db
+
+# DVC-managed data and artifacts (pointers live in dvc.lock / *.dvc)
+/data/raw/*
+!/data/raw/*.dvc
+!/data/raw/.gitkeep
+/data/processed/
+/predictions/
+/models/*/best.ckpt
+/models/onnx/*.onnx
+/models/mediapipe/*.task
+/splits/train_val_split.csv
+/splits/classes.txt
+
+*.mp4
+*.webm
+*.zip

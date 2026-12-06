@@ -1,0 +1,10 @@
+defaults:
+  - paths: default
+  - _self_
+stage: prepare_landmarks
+stats_file: ${paths.metrics_dir}/landmarks.json
+hydra:
+  run:
+    dir: outputs/prepare_landmarks/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

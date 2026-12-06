@@ -1,0 +1,14 @@
+defaults:
+  - paths: default
+  - _self_
+stage: split
+seed: 42
+val_fraction: 0.15
+require_all_classes: true
+exclude_classes: [no_event, "---"]
+split_report: ${paths.metrics_dir}/split.json
+hydra:
+  run:
+    dir: outputs/split/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false
