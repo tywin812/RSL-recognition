@@ -1,4 +1,4 @@
-.PHONY: install lint test test-fast data pipeline skeleton rgb mlflow-ui docker-build docker-train
+.PHONY: install lint test test-fast data pipeline skeleton rgb mlflow-ui web docker-build docker-web-build docker-web docker-train
 
 install:
 	uv sync --frozen
@@ -30,8 +30,20 @@ rgb:
 mlflow-ui:
 	uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
 
+web:
+	uv run uvicorn rsl.web.app:app --host 0.0.0.0 --port 8000
+
 docker-build:
 	docker build -t rsl:latest .
+
+docker-web-build: docker-build
+	docker build -f Dockerfile.web -t rsl-web:latest .
+
+docker-web:
+	docker run --rm -p 8000:8000 \
+		-v $(PWD)/models:/workspace/models:ro \
+		-v $(PWD)/configs:/workspace/configs:ro \
+		rsl-web:latest
 
 docker-train:
 	docker run --rm --gpus all --shm-size=16g -v $(PWD):/workspace -w /workspace rsl:latest dvc repro

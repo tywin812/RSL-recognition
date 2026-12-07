@@ -14,6 +14,22 @@ services:
       - mlflow-data:/mlflow
     restart: unless-stopped
 
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: rsl-web:latest
+    profiles: [web]
+    ports:
+      - "8000:8000"
+    environment:
+      RSL_INFERENCE_CONFIG: configs/inference/default.yaml
+      RSL_MAX_UPLOAD_MB: "200"
+    volumes:
+      - ./models:/workspace/models:ro
+      - ./configs:/workspace/configs:ro
+    restart: unless-stopped
+
   train:
     build: .
     image: rsl:latest

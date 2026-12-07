@@ -9,6 +9,9 @@ mlruns
 mlartifacts
 mlflow.db
 predictions
+models
+reports
+metrics
 lightning_logs
 **/__pycache__
 *.pdf
