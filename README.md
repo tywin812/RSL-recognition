@@ -210,26 +210,6 @@ stream.reset(); stream.close()
 uv run python -m rsl.cli.predict video=path/to/clip.mp4 mode=accurate
 ```
 
-## Как добавить GRU-бейзлайн
-
-Вся инфраструктура для бейзлайна готова: данные, обучение, метрики, MLflow и ONNX.
-
-1. `src/rsl/models/gru_baseline.py`: `class GRUBaseline(nn.Module)` с конструктором `__init__(self, num_classes, ...)`
-   и методом `forward(self, x, mask) -> logits`. Здесь `x [B, T, 42, 3]` и `mask [B, T, 42]` берутся из `LandmarkDataset`, те же, что у скелетной ветки.
-2. `configs/model/gru.yaml` с `_target_: rsl.models.gru_baseline.GRUBaseline` и гиперпараметрами.
-3. `configs/experiment/gru.yaml`:
-   ```yaml
-   # @package _global_
-   defaults:
-     - override /model: gru
-   name: gru
-   ```
-4. Добавить `gru` в `foreach` стадий `train`, `evaluate` (и при необходимости `export`) в `dvc.yaml` по образцу `skeleton`.
-   Значение `model_cfg: gru` и тот же `data`.
-
-После этого `uv run dvc repro evaluate@gru` даст `metrics/gru.json`, сопоставимый с остальными ветками.
-Модель можно использовать и как быструю ветку сервиса: `skeleton_name: gru` в `configs/inference/default.yaml`.
-
 ## Тесты
 
 ```bash
