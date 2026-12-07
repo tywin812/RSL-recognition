@@ -14,8 +14,8 @@ mlruns/
 mlartifacts/
 mlflow.db
 
-# DVC-managed data and artifacts (pointers live in dvc.lock / *.dvc)
-/data/raw/*
+# DVC-managed data and artifacts
+/data/raw/
 !/data/raw/*.dvc
 !/data/raw/.gitkeep
 /data/processed/
