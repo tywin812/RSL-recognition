@@ -1,0 +1,6 @@
+# @package _global_
+# GRU baseline over the same MediaPipe hand keypoints as the skeleton branch.
+defaults:
+  - override /model: gru
+
+name: gru

@@ -1,0 +1,7 @@
+_target_: rsl.models.gru_baseline.GRUBaseline
+hidden_size: 256
+num_layers: 2
+dropout: 0.3
+bidirectional: true
+input_dropout: 0.1
+use_mask_features: true

@@ -1,0 +1,10 @@
+# @package _global_
+# Fast pipeline check of the GRU baseline on 100 classes.
+defaults:
+  - gru
+
+name: debug_gru
+data:
+  num_classes_subset: 100
+trainer:
+  max_epochs: 30
