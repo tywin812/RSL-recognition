@@ -4,6 +4,7 @@ import torch
 
 from rsl.data.augment.skeleton import SkeletonAugment
 from rsl.export.onnx import check_parity, export_to_onnx
+from rsl.models.gru_baseline import GRUBaseline
 from rsl.models.skeleton_transformer import SkeletonTransformer
 from rsl.models.video_classifier import VideoClassifier
 
@@ -31,6 +32,27 @@ def test_skeleton_onnx_parity(tmp_path):
     model = SkeletonTransformer(num_classes=10, max_frames=32, dim=64, depth=2, num_heads=4).eval()
     inputs = _skeleton_inputs()
     path = export_to_onnx(model, inputs, tmp_path / "s.onnx")
+    assert check_parity(model, inputs, path) < 1e-3
+    single = {k: v[:1] for k, v in inputs.items()}
+    assert check_parity(model, single, path) < 1e-3
+
+
+def test_gru_forward_and_masking():
+    model = GRUBaseline(num_classes=10, hidden_size=32, num_layers=1).eval()
+    inputs = _skeleton_inputs()
+    out = model(**inputs)
+    assert out.shape == (2, 10) and torch.isfinite(out).all()
+    empty = {"x": torch.zeros(1, 32, 42, 3), "mask": torch.zeros(1, 32, 42)}
+    assert torch.isfinite(model(**empty)).all()
+    x2 = inputs["x"].clone()
+    x2[inputs["mask"] == 0] = 100.0
+    assert torch.allclose(model(**inputs), model(x=x2, mask=inputs["mask"]), atol=1e-5)
+
+
+def test_gru_onnx_parity(tmp_path):
+    model = GRUBaseline(num_classes=10, hidden_size=32, num_layers=1).eval()
+    inputs = _skeleton_inputs()
+    path = export_to_onnx(model, inputs, tmp_path / "g.onnx")
     assert check_parity(model, inputs, path) < 1e-3
     single = {k: v[:1] for k, v in inputs.items()}
     assert check_parity(model, single, path) < 1e-3
