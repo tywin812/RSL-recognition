@@ -1,0 +1,11 @@
+{
+  "train_videos": 9455,
+  "val_videos": 5545,
+  "val_fraction": 0.3697,
+  "train_users": 110,
+  "val_users": 2,
+  "user_overlap": 0,
+  "classes": 1000,
+  "val_classes": 1000,
+  "train_classes": 1000
+}
