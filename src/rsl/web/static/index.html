@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>РЖЯ — распознавание жестов</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Распознавание жестов РЖЯ</h1>
+        <p class="subtitle">Изолированные слова по видео или камере</p>
+      </div>
+      <div class="health" id="health">
+        <span class="dot" id="health-dot"></span>
+        <span id="health-text">проверка…</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>Видеофайл</h2>
+        <form id="upload-form">
+          <label class="field">
+            Видео
+            <input id="file" type="file" accept="video/*" required />
+          </label>
+          <label class="field">
+            Режим
+            <select id="file-mode">
+              <option value="fast">fast — GRU / скелет</option>
+              <option value="accurate">accurate — ансамбль</option>
+            </select>
+          </label>
+          <button id="upload-btn" type="submit">Распознать</button>
+        </form>
+        <p class="muted" id="upload-status"></p>
+        <div class="results" id="upload-result"></div>
+        <p class="meta" id="upload-meta"></p>
+      </section>
+
+      <section class="card">
+        <h2>Камера</h2>
+        <div class="row">
+          <label class="field">
+            Режим
+            <select id="stream-mode">
+              <option value="fast">fast — GRU / скелет</option>
+              <option value="accurate">accurate — ансамбль</option>
+            </select>
+          </label>
+          <button id="cam-start" type="button">Включить камеру</button>
+          <button id="cam-stop" type="button" class="secondary" disabled>Остановить</button>
+        </div>
+        <div class="video-wrap">
+          <video id="video" playsinline muted></video>
+          <div class="stream-status" id="stream-status">камера выключена</div>
+        </div>
+        <div class="word" id="stream-word"></div>
+        <div class="results" id="stream-result"></div>
+        <p class="meta" id="stream-meta"></p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      fast — скелетная ветка (GRU), accurate — ансамбль с RGB, если он экспортирован.
+    </footer>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

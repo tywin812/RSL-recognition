@@ -23,6 +23,9 @@ dependencies = [
     "onnxscript>=0.2",
     "tqdm>=4.66",
     "pyyaml>=6.0",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
+    "python-multipart>=0.0.34",
 ]
 
 [project.optional-dependencies]
@@ -33,6 +36,7 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
     "pre-commit>=3.7",
+    "httpx>=0.29.0",
 ]
 
 [project.scripts]
