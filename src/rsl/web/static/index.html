@@ -35,7 +35,11 @@
           </label>
           <button id="upload-btn" type="submit">Распознать</button>
         </form>
+        <div class="video-wrap upload-preview" id="upload-preview-wrap" hidden>
+          <video id="upload-preview" controls playsinline muted preload="metadata"></video>
+        </div>
         <p class="muted" id="upload-status"></p>
+        <p class="truth" id="upload-truth"></p>
         <div class="results" id="upload-result"></div>
         <p class="meta" id="upload-meta"></p>
       </section>

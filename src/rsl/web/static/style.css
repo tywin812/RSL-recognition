@@ -178,6 +178,29 @@ video {
   transform: scaleX(-1);
 }
 
+.video-wrap.upload-preview {
+  aspect-ratio: 16 / 9;
+}
+
+#upload-preview {
+  object-fit: contain;
+  transform: none;
+}
+
+.truth {
+  min-height: 24px;
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
+.truth.ok {
+  color: var(--ok);
+}
+
+.truth.bad {
+  color: var(--bad);
+}
+
 .stream-status {
   position: absolute;
   left: 12px;

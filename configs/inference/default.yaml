@@ -14,7 +14,7 @@ stream:
   window: 64
   min_frames: 16
   stride: 8
-  threshold: 0.5
+  threshold: 0.3
   ema: 0.5
   reset_gap: 2
   min_hand_frames: 0.2

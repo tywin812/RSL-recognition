@@ -60,6 +60,15 @@ class FakeStreamRecognizer:
         pass
 
 
+def _app(predictor_factory, ground_truth=None):
+    truth = {} if ground_truth is None else ground_truth
+    return create_app(
+        predictor_factory=predictor_factory,
+        config_loader=_config,
+        ground_truth_loader=lambda: truth,
+    )
+
+
 def _config():
     return OmegaConf.create(
         {
@@ -84,7 +93,7 @@ def _config():
 
 def test_health_classes_and_shutdown():
     predictor = FakePredictor()
-    app = create_app(predictor_factory=lambda cfg: predictor, config_loader=_config)
+    app = _app(lambda cfg: predictor)
     with TestClient(app) as client:
         health = client.get("/health")
         assert health.status_code == 200
@@ -103,7 +112,7 @@ def test_health_classes_and_shutdown():
 
 def test_predict_upload_and_temp_cleanup():
     predictor = FakePredictor()
-    app = create_app(predictor_factory=lambda cfg: predictor, config_loader=_config)
+    app = _app(lambda cfg: predictor)
     with TestClient(app) as client:
         response = client.post(
             "/predict",
@@ -111,16 +120,39 @@ def test_predict_upload_and_temp_cleanup():
             data={"mode": "fast", "top_k": "3"},
         )
     assert response.status_code == 200
-    assert response.json()["top_k"] == [{"word": "привет", "prob": 0.9}]
-    assert response.json()["filename"] == "clip.mp4"
+    body = response.json()
+    assert body["top_k"] == [{"word": "привет", "prob": 0.9}]
+    assert body["filename"] == "clip.mp4"
+    assert body["ground_truth"] is None
+    assert body["top1_correct"] is None
     path, mode, top_k = predictor.calls[0]
     assert (mode, top_k) == ("fast", 3)
     assert not path.exists()
 
 
+def test_predict_reports_ground_truth():
+    predictor = FakePredictor()
+    app = _app(lambda cfg: predictor, {"clip": "привет", "other": "пока"})
+    with TestClient(app) as client:
+        matched = client.post(
+            "/predict",
+            files={"file": ("clip.mp4", b"x", "video/mp4")},
+            data={"mode": "fast"},
+        )
+        mismatched = client.post(
+            "/predict",
+            files={"file": ("other.mp4", b"x", "video/mp4")},
+            data={"mode": "fast"},
+        )
+    assert matched.json()["ground_truth"] == "привет"
+    assert matched.json()["top1_correct"] is True
+    assert mismatched.json()["ground_truth"] == "пока"
+    assert mismatched.json()["top1_correct"] is False
+
+
 def test_accurate_falls_back_without_rgb():
     predictor = FakePredictor()
-    app = create_app(predictor_factory=lambda cfg: predictor, config_loader=_config)
+    app = _app(lambda cfg: predictor)
     with TestClient(app) as client:
         response = client.post(
             "/predict",
@@ -134,7 +166,7 @@ def test_accurate_falls_back_without_rgb():
 
 
 def test_predict_validation():
-    app = create_app(predictor_factory=lambda cfg: FakePredictor(), config_loader=_config)
+    app = _app(lambda cfg: FakePredictor())
     with TestClient(app) as client:
         bad_mode = client.post(
             "/predict",
@@ -154,7 +186,7 @@ def test_model_unavailable():
     def boom(cfg):
         raise RuntimeError("no exported model")
 
-    app = create_app(predictor_factory=boom, config_loader=_config)
+    app = _app(boom)
     with TestClient(app) as client:
         health = client.get("/health")
         assert health.status_code == 503
@@ -169,7 +201,7 @@ def test_model_unavailable():
 
 def test_websocket_stream(monkeypatch):
     monkeypatch.setattr(web_app, "StreamRecognizer", FakeStreamRecognizer)
-    app = create_app(predictor_factory=lambda cfg: FakePredictor(), config_loader=_config)
+    app = _app(lambda cfg: FakePredictor())
     ok, encoded = cv2.imencode(".jpg", np.zeros((8, 8, 3), np.uint8))
     assert ok
     with TestClient(app) as client, client.websocket_connect("/stream?mode=fast") as ws:

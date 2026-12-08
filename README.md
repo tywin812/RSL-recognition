@@ -10,10 +10,7 @@
 | RGB-классификатор (MViTv2-S, Kinetics-400) | `video [B, 3, 32, 224, 224]` | логиты `[B, 1000]` | `rsl.models.video_classifier` |
 | Ансамбль | две матрицы вероятностей | `w·p_skel + (1−w)·p_rgb` | `rsl.evaluation.ensemble` |
 | Инференс (ONNX Runtime) | видео / поток кадров | top-5 слов (JSON) | `rsl.inference` |
-
-Не входит в этот репозиторий (делает другой участник команды):
-- **бейзлайн GRU**: как подключить, см. раздел [«Как добавить GRU-бейзлайн»](#как-добавить-gru-бейзлайн);
-- **веб-часть** (FastAPI `POST /predict`, `WebSocket /stream`, фронтенд): нужное ей API описано в разделе [«Инференс: API для веб-сервиса»](#инференс-api-для-веб-сервиса).
+| Веб-сервис (FastAPI) | видео / кадры с камеры | JSON top-5, UI | `rsl.web` |
 
 ## Структура
 
@@ -37,11 +34,12 @@ src/rsl/
   evaluation/               метрики (top-1/top-5/macro-F1, матрица ошибок), подбор веса ансамбля
   export/onnx.py            экспорт в ONNX и проверка совпадения с PyTorch
   inference/                SignPredictor (клип) и StreamRecognizer (поток с камеры)
+  web/                      FastAPI (POST /predict, WebSocket /stream) и статический UI
   cli/                      стадии пайплайна (точки входа)
 tests/                      юнит-тесты и сквозной тест пайплайна на синтетических данных
 dvc.yaml                    пайплайн DVC
 scripts/download_data.sh    регистрация данных в DVC (dvc import-url) и их загрузка
-Dockerfile, docker-compose.yaml, Makefile, pyproject.toml, uv.lock
+Dockerfile, Dockerfile.web, docker-compose.yaml, Makefile, pyproject.toml, uv.lock
 ```
 
 ## Установка
@@ -173,12 +171,60 @@ docker compose --profile train up train # обучение и сервер MLflo
 ```
 
 Для `--gpus` на хосте нужен nvidia-container-toolkit. Это образ для обучения и пакетного инференса.
-Образ веб-сервиса можно собрать на его основе (`FROM rsl:latest`).
+Образ веб-сервиса собирается на его основе (`FROM rsl:latest`):
+
+```bash
+make docker-web-build                   # rsl:latest + rsl-web:latest
+make docker-web                         # http://127.0.0.1:8000
+# или через compose (сначала нужен rsl:latest):
+docker compose --profile web up -d --build web
+```
+
+## Веб-сервис
+
+```bash
+make web                                # http://127.0.0.1:8000 (UI), /docs — OpenAPI
+uv run uvicorn rsl.web.app:app --host 0.0.0.0 --port 8000
+```
+
+- `GET /health` — загруженная ветка, наличие RGB, число классов;
+- `GET /classes` — список слов;
+- `POST /predict` — `multipart/form-data`: `file`, `mode=fast|accurate`, `top_k` (1..20);
+- `WebSocket /stream?mode=fast` — бинарные JPEG-кадры, текстовые команды `{"action":"reset"}` и `{"action":"ping"}`.
+
+```bash
+curl -F file=@clip.mp4 -F mode=fast -F top_k=5 http://127.0.0.1:8000/predict
+```
+
+UI умеет загрузить видео (с автопросмотром и повтором) и распознавать с камеры. Для видео из датасета
+показывается правильный ответ из `annotations.csv` и совпал ли top-1. Настройки: `RSL_INFERENCE_CONFIG`
+(по умолчанию `configs/inference/default.yaml`), `RSL_ANNOTATIONS` (по умолчанию
+`data/raw/slovo/annotations.csv`) и `RSL_MAX_UPLOAD_MB` (по умолчанию 200).
+Если `skeleton_name` из конфига не экспортирован, сервис автоматически берёт `gru`;
+без `rgb.onnx` режим `accurate` откатывается на `fast`.
+
+### Камера и HTTPS
+
+Chrome и Firefox дают доступ к `getUserMedia` только в secure context: по `https://` или на
+`http://localhost`. Если открыть `http://<IP-ПК>:8000` с другого устройства, `navigator.mediaDevices`
+отсутствует, и камера не включится. Варианты:
+
+```bash
+# 1. SSH-туннель с ноутбука (сервис на ПК уже слушает 0.0.0.0:8000)
+ssh -L 8000:127.0.0.1:8000 user@<IP-ПК>
+# затем открыть на ноутбуке http://localhost:8000
+
+# 2. HTTPS reverse proxy, например Caddy с локальным сертификатом (mkcert)
+# 3. Временный флаг Chrome (только для доверенной локальной сети):
+google-chrome --unsafely-treat-insecure-origin-as-secure=http://<IP-ПК>:8000 \
+  --user-data-dir=/tmp/chrome-rsl
+```
 
 ## Инференс: API для веб-сервиса
 
-Для сервиса нужны `models/onnx/{skeleton,rgb}.onnx`, `{skeleton,rgb,ensemble}.json` и
-`models/mediapipe/hand_landmarker.task`. Их можно получить через `dvc pull`. Сам PyTorch при инференсе не используется.
+Для сервиса нужен хотя бы один экспортированный скелетный ONNX (`skeleton` или `gru`) и
+`models/mediapipe/hand_landmarker.task`; `rgb.onnx`, `ensemble.json` и RGB-метаданные опциональны.
+Их можно получить через `dvc pull`. Сам PyTorch при инференсе не используется.
 
 ```python
 from rsl.inference import SignPredictor, StreamRecognizer
