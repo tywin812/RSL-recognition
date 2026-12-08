@@ -1,5 +1,9 @@
 const $ = (id) => document.getElementById(id);
 
+const uploadPreview = $("upload-preview");
+const uploadPreviewWrap = $("upload-preview-wrap");
+let uploadPreviewUrl = null;
+
 const camera = {
   stream: null,
   ws: null,
@@ -72,6 +76,58 @@ function setMeta(element, data) {
   element.textContent = parts.join(" · ");
 }
 
+function clearUploadPreview() {
+  if (uploadPreviewUrl) {
+    URL.revokeObjectURL(uploadPreviewUrl);
+    uploadPreviewUrl = null;
+  }
+  uploadPreview.pause();
+  uploadPreview.removeAttribute("src");
+  uploadPreview.load();
+  uploadPreviewWrap.hidden = true;
+}
+
+function setUploadPreview(file) {
+  clearUploadPreview();
+  if (!file) return;
+  uploadPreviewUrl = URL.createObjectURL(file);
+  uploadPreview.src = uploadPreviewUrl;
+  uploadPreview.currentTime = 0;
+  uploadPreviewWrap.hidden = false;
+  uploadPreview.play().catch(() => {});
+}
+
+function clearUploadResult() {
+  $("upload-status").textContent = "";
+  $("upload-truth").textContent = "";
+  $("upload-truth").className = "truth";
+  $("upload-result").replaceChildren();
+  $("upload-meta").textContent = "";
+}
+
+function renderGroundTruth(data) {
+  const element = $("upload-truth");
+  element.className = "truth";
+  if (!data.ground_truth) {
+    element.textContent = "Правильный ответ: нет в аннотациях";
+    return;
+  }
+  let text = `Правильный ответ: ${data.ground_truth}`;
+  if (data.top1_correct === true) {
+    text += " — совпало";
+    element.classList.add("ok");
+  } else if (data.top1_correct === false) {
+    text += " — не совпало";
+    element.classList.add("bad");
+  }
+  element.textContent = text;
+}
+
+$("file").addEventListener("change", () => {
+  clearUploadResult();
+  setUploadPreview($("file").files[0]);
+});
+
 $("upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = $("file").files[0];
@@ -79,9 +135,8 @@ $("upload-form").addEventListener("submit", async (event) => {
 
   const button = $("upload-btn");
   button.disabled = true;
+  clearUploadResult();
   $("upload-status").textContent = "обработка…";
-  $("upload-result").replaceChildren();
-  $("upload-meta").textContent = "";
 
   const form = new FormData();
   form.append("file", file);
@@ -95,6 +150,7 @@ $("upload-form").addEventListener("submit", async (event) => {
       throw new Error(data.detail || response.statusText);
     }
     renderTopK($("upload-result"), data.top_k);
+    renderGroundTruth(data);
     setMeta($("upload-meta"), data);
     $("upload-status").textContent = data.hands_detected
       ? "руки обнаружены"
@@ -261,6 +317,9 @@ async function startCamera() {
 
 $("cam-start").addEventListener("click", startCamera);
 $("cam-stop").addEventListener("click", () => stopCamera());
-window.addEventListener("pagehide", () => stopCamera());
+window.addEventListener("pagehide", () => {
+  stopCamera();
+  clearUploadPreview();
+});
 
 checkHealth();

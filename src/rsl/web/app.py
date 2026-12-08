@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from omegaconf import DictConfig, OmegaConf
 
+from rsl.data.annotations import load_annotations
 from rsl.inference import SignPredictor, StreamRecognizer
 from rsl.inference.predictor import MODES
 
@@ -42,6 +43,7 @@ log = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "inference" / "default.yaml"
+DEFAULT_ANNOTATIONS = REPO_ROOT / "data" / "raw" / "slovo" / "annotations.csv"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_UPLOAD_BYTES = int(float(os.environ.get("RSL_MAX_UPLOAD_MB", "200")) * 1024 * 1024)
 DEFAULT_TOP_K = 5
@@ -49,6 +51,7 @@ MAX_TOP_K = 20
 
 ConfigLoader = Callable[[], DictConfig]
 PredictorFactory = Callable[[DictConfig], SignPredictor]
+GroundTruthLoader = Callable[[], dict[str, str]]
 
 router = APIRouter()
 
@@ -84,9 +87,21 @@ def load_inference_config() -> DictConfig:
     return cfg
 
 
+def load_ground_truth() -> dict[str, str]:
+    """Map attachment_id (video stem) to the annotated word; empty when annotations are unavailable."""
+    configured = Path(os.environ.get("RSL_ANNOTATIONS", str(DEFAULT_ANNOTATIONS)))
+    path = configured if configured.is_absolute() else REPO_ROOT / configured
+    if not path.exists():
+        log.warning("Ground-truth annotations not found: %s", path)
+        return {}
+    df = load_annotations(path)
+    return dict(zip(df["attachment_id"].astype(str), df["text"].astype(str), strict=True))
+
+
 def create_app(
     predictor_factory: PredictorFactory = SignPredictor.from_config,
     config_loader: ConfigLoader = load_inference_config,
+    ground_truth_loader: GroundTruthLoader = load_ground_truth,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -94,6 +109,13 @@ def create_app(
         app.state.predictor = None
         app.state.cfg = None
         app.state.error = None
+        app.state.ground_truth = {}
+        try:
+            app.state.ground_truth = ground_truth_loader() or {}
+            log.info("Loaded ground truth for %d videos", len(app.state.ground_truth))
+        except Exception:
+            app.state.ground_truth = {}
+            log.exception("Could not load ground-truth annotations")
         try:
             cfg = config_loader()
             app.state.cfg = cfg
@@ -225,6 +247,9 @@ async def predict(
     result["filename"] = file.filename
     if requested_mode != mode:
         result["requested_mode"] = requested_mode
+    truth = (getattr(state, "ground_truth", None) or {}).get(Path(file.filename or "").stem)
+    result["ground_truth"] = truth
+    result["top1_correct"] = result["top_k"][0]["word"] == truth if truth and result["top_k"] else None
     return result
 
 
