@@ -69,6 +69,11 @@ def main(cfg: DictConfig) -> None:
             "stream_fps": stream_fps,
         }
         log.info("%s: %s", mode, results[mode])
+    results["device"] = predictor.device
+    results["providers"] = {
+        "skeleton": predictor.skeleton_providers,
+        "rgb": predictor.rgb_providers,
+    }
     predictor.close()
 
     save_json(results, Path(cfg.paths.metrics_dir) / "latency.json")

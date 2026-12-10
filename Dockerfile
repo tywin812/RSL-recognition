@@ -1,5 +1,6 @@
-# Training / batch-inference image. CUDA runtime libraries come with the PyPI torch wheels,
-# so only the NVIDIA driver (and nvidia-container-toolkit) is needed on the host: docker run --gpus all ...
+# Training / batch-inference image. CUDA runtime libraries come with the PyPI torch and
+# onnxruntime-gpu wheels, so only the NVIDIA driver (and nvidia-container-toolkit) is needed
+# on the host: docker run --gpus all ...
 FROM python:3.12-slim-bookworm
 
 COPY --from=ghcr.io/astral-sh/uv:0.8.17 /uv /uvx /usr/local/bin/

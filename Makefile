@@ -39,8 +39,10 @@ docker-build:
 docker-web-build: docker-build
 	docker build -f Dockerfile.web -t rsl-web:latest .
 
+GPU_ARGS ?= --gpus all
+
 docker-web:
-	docker run --rm -p 8000:8000 \
+	docker run --rm $(GPU_ARGS) -p 8000:8000 \
 		-v $(PWD)/models:/workspace/models:ro \
 		-v $(PWD)/configs:/workspace/configs:ro \
 		rsl-web:latest

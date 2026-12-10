@@ -29,6 +29,7 @@ from typing import Annotated, Any
 
 import cv2
 import numpy as np
+import onnxruntime as ort
 from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -120,11 +121,16 @@ def create_app(
             cfg = config_loader()
             app.state.cfg = cfg
             app.state.predictor = predictor_factory(cfg)
+            if cfg.get("warmup", True):
+                warmup = getattr(app.state.predictor, "warmup", None)
+                if callable(warmup):
+                    warmup()
             log.info(
-                "Loaded inference: skeleton=%s, rgb=%s, classes=%d",
+                "Loaded inference: skeleton=%s, rgb=%s, classes=%d, providers=%s",
                 cfg.get("skeleton_name"),
                 app.state.predictor.has_rgb,
                 len(app.state.predictor.classes),
+                getattr(app.state.predictor, "skeleton_providers", None),
             )
         except Exception as exc:  # keep the service up: /health reports the reason
             app.state.error = f"{type(exc).__name__}: {exc}"
@@ -177,12 +183,19 @@ def health(request: Request) -> Any:
             content={"status": "error", "detail": getattr(state, "error", "model is not loaded")},
         )
     cfg = state.cfg
+    skeleton_providers = list(getattr(predictor, "skeleton_providers", []) or [])
     return {
         "status": "ok",
         "skeleton": str(cfg.get("skeleton_name", "skeleton")),
         "rgb": bool(predictor.has_rgb),
         "classes": len(predictor.classes),
         "top_k": int(cfg.get("top_k", DEFAULT_TOP_K)),
+        "device": "cuda" if "CUDAExecutionProvider" in skeleton_providers else "cpu",
+        "providers": {
+            "skeleton": skeleton_providers,
+            "rgb": getattr(predictor, "rgb_providers", None),
+        },
+        "available_providers": ort.get_available_providers(),
     }
 
 
