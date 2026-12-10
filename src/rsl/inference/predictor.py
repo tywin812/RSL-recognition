@@ -7,6 +7,7 @@ Typical use (e.g. from the FastAPI service):
     # {"top_k": [{"word": "привет", "prob": 0.83}, ...], "latency_ms": 120.4, "mode": "accurate"}
 """
 
+import logging
 import time
 from pathlib import Path
 from typing import Literal
@@ -23,6 +24,7 @@ from rsl.utils.io import load_json
 
 Mode = Literal["fast", "accurate"]
 MODES = ("fast", "accurate")
+log = logging.getLogger(__name__)
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -60,7 +62,10 @@ class SignPredictor:
         self.threads = threads
         self.ensemble_weight = 0.5 if ensemble_weight is None else float(ensemble_weight)
         self.skeleton = create_session(self.model_dir / self.skeleton_cfg["file"], providers, threads)
+        self.skeleton_providers = self.skeleton.get_providers()
         self._rgb = None
+        self.rgb_providers: list[str] | None = None
+        log.info("Skeleton ONNX providers: %s", self.skeleton_providers)
         self.hand_landmarker_path = str(hand_landmarker_path)
         self.extractor = HandLandmarkExtractor(hand_landmarker_path, video_mode=True)
 
@@ -81,6 +86,10 @@ class SignPredictor:
         )
 
     @property
+    def device(self) -> str:
+        return "cuda" if "CUDAExecutionProvider" in self.skeleton_providers else "cpu"
+
+    @property
     def has_rgb(self) -> bool:
         return self.rgb_cfg is not None and (self.model_dir / self.rgb_cfg["file"]).exists()
 
@@ -90,6 +99,8 @@ class SignPredictor:
             if not self.has_rgb:
                 raise RuntimeError("RGB model is not exported; only mode='fast' is available")
             self._rgb = create_session(self.model_dir / self.rgb_cfg["file"], self.providers, self.threads)
+            self.rgb_providers = self._rgb.get_providers()
+            log.info("RGB ONNX providers: %s", self.rgb_providers)
         return self._rgb
 
     def skeleton_probs(
@@ -116,6 +127,21 @@ class SignPredictor:
         k = min(top_k or self.top_k, len(probs))
         idx = np.argsort(-probs)[:k]
         return [{"word": self.classes[i], "prob": round(float(probs[i]), 4)} for i in idx]
+
+    def warmup(self) -> None:
+        """Initialize ONNX Runtime kernels (and the lazy RGB session) with zero inputs."""
+        try:
+            shapes = self.skeleton_cfg.get("inputs") or {}
+            if shapes:
+                inputs = {name: np.zeros((1, *shape), np.float32) for name, shape in shapes.items()}
+                self.skeleton.run(None, inputs)
+            if self.has_rgb:
+                shapes = self.rgb_cfg.get("inputs") or {}
+                if shapes:
+                    inputs = {name: np.zeros((1, *shape), np.float32) for name, shape in shapes.items()}
+                    self.rgb.run(None, inputs)
+        except Exception:
+            log.exception("ONNX warmup failed; continuing without warmup")
 
     def predict_frames(
         self, frames: np.ndarray, fps: float = 30.0, mode: Mode = "fast", top_k: int | None = None

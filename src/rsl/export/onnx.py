@@ -12,6 +12,23 @@ log = logging.getLogger(__name__)
 for _noisy in ("onnx_ir", "onnxscript", "torch.onnx"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 
+_PRELOADED = False
+
+
+def _preload_onnxruntime_dlls() -> None:
+    """Load CUDA/cuDNN libraries from pip packages before creating a GPU session."""
+    global _PRELOADED
+    if _PRELOADED:
+        return
+    _PRELOADED = True
+    preload = getattr(ort, "preload_dlls", None)
+    if preload is None:
+        return
+    try:
+        preload()
+    except Exception:
+        log.warning("onnxruntime.preload_dlls() failed; relying on system CUDA libraries", exc_info=True)
+
 
 def export_to_onnx(
     net: nn.Module,
@@ -45,15 +62,28 @@ def export_to_onnx(
 def create_session(
     path: str | Path, providers: list[str] | None = None, threads: int | None = None
 ) -> ort.InferenceSession:
+    _preload_onnxruntime_dlls()
     opts = ort.SessionOptions()
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     if threads:
         opts.intra_op_num_threads = threads
     available = ort.get_available_providers()
-    providers = [
+    requested = [
         p for p in (providers or ["CUDAExecutionProvider", "CPUExecutionProvider"]) if p in available
     ]
-    return ort.InferenceSession(str(path), sess_options=opts, providers=providers or ["CPUExecutionProvider"])
+    requested = requested or ["CPUExecutionProvider"]
+    try:
+        session = ort.InferenceSession(str(path), sess_options=opts, providers=requested)
+    except Exception:
+        if requested == ["CPUExecutionProvider"]:
+            raise
+        log.exception("ONNX session failed with providers %s; falling back to CPU", requested)
+        session = ort.InferenceSession(str(path), sess_options=opts, providers=["CPUExecutionProvider"])
+    actual = session.get_providers()
+    log.info("ONNX session %s providers: %s", Path(path).name, actual)
+    if "CUDAExecutionProvider" in requested and "CUDAExecutionProvider" not in actual:
+        log.warning("CUDA was requested but ONNX Runtime is using %s", actual)
+    return session
 
 
 def check_parity(

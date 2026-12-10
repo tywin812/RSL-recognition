@@ -18,7 +18,7 @@ dependencies = [
     "mediapipe>=0.10.14",
     "opencv-contrib-python>=4.8",
     "onnx>=1.16",
-    "onnxruntime>=1.18",
+    "onnxruntime-gpu[cuda,cudnn]==1.32.0",
     "ijson>=3.3",
     "onnxscript>=0.2",
     "tqdm>=4.66",

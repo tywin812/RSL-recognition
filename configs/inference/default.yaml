@@ -7,6 +7,8 @@ rgb_name: rgb
 # null -> weight from models/onnx/ensemble.json (chosen on validation)
 ensemble_weight: null
 providers: [CUDAExecutionProvider, CPUExecutionProvider]
+# Run zero-input inference on startup to initialize CUDA/cuDNN kernels and load RGB early.
+warmup: true
 threads: null
 top_k: 5
 max_side: 640

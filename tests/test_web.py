@@ -15,10 +15,16 @@ CLASSES = ["привет", "пока", "да", "нет", "спасибо"]
 class FakePredictor:
     classes = CLASSES
     has_rgb = False
+    skeleton_providers = ["CPUExecutionProvider"]
+    rgb_providers = None
 
     def __init__(self) -> None:
         self.calls: list[tuple[Path, str, int]] = []
         self.closed = False
+        self.warmed = False
+
+    def warmup(self) -> None:
+        self.warmed = True
 
     def predict_video(self, path: str | Path, mode: str = "fast", top_k: int = 5) -> dict:
         self.calls.append((Path(path), mode, top_k))
@@ -103,10 +109,14 @@ def test_health_classes_and_shutdown():
             "rgb": False,
             "classes": len(CLASSES),
             "top_k": 5,
+            "device": "cpu",
+            "providers": {"skeleton": ["CPUExecutionProvider"], "rgb": None},
+            "available_providers": web_app.ort.get_available_providers(),
         }
         classes = client.get("/classes")
         assert classes.status_code == 200
         assert classes.json()["classes"] == CLASSES
+    assert predictor.warmed
     assert predictor.closed
 
 
