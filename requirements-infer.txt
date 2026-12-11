@@ -1,0 +1,7 @@
+# Minimal runtime dependencies of rsl.inference (SignPredictor, StreamRecognizer, python -m rsl.inference).
+# No torch, lightning, hydra, mlflow or dvc. Usage: PYTHONPATH=src python -m rsl.inference clip.mp4
+numpy>=1.26
+opencv-contrib-python>=4.8   # also pulled in by mediapipe
+mediapipe>=0.10.14
+onnxruntime>=1.18            # for GPU: onnxruntime-gpu[cuda,cudnn] instead (same API)
+omegaconf>=2.3

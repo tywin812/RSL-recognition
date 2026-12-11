@@ -18,8 +18,8 @@ from omegaconf import DictConfig, OmegaConf
 from rsl.data.landmarks.mediapipe_extractor import HandLandmarkExtractor
 from rsl.data.landmarks.preprocessing import preprocess_landmarks
 from rsl.data.video import preprocess_rgb_clip, read_video
-from rsl.evaluation.ensemble import blend
 from rsl.export.onnx import create_session
+from rsl.inference.blend import blend
 from rsl.utils.io import load_json
 
 Mode = Literal["fast", "accurate"]

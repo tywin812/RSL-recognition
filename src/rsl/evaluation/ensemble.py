@@ -1,11 +1,9 @@
 import numpy as np
 
 from rsl.evaluation.metrics import classification_metrics
+from rsl.inference.blend import blend
 
-
-def blend(p_skeleton: np.ndarray, p_rgb: np.ndarray, w: float) -> np.ndarray:
-    """Weighted average of probabilities: w * skeleton + (1 - w) * rgb."""
-    return w * p_skeleton + (1.0 - w) * p_rgb
+__all__ = ["blend", "fit_weight"]
 
 
 def fit_weight(

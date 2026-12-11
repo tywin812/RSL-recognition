@@ -1,12 +1,17 @@
 """Export trained branches to ONNX and check numerical parity with ONNX Runtime."""
 
+from __future__ import annotations
+
 import logging
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import onnxruntime as ort
-import torch
-from torch import nn
+
+if TYPE_CHECKING:
+    import torch
+    from torch import nn
 
 log = logging.getLogger(__name__)
 for _noisy in ("onnx_ir", "onnxscript", "torch.onnx"):
@@ -38,6 +43,8 @@ def export_to_onnx(
     dynamic_batch: bool = True,
     dynamo: bool = True,
 ) -> Path:
+    import torch
+
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     net = net.eval()
@@ -89,6 +96,8 @@ def create_session(
 def check_parity(
     net: nn.Module, example_inputs: dict[str, torch.Tensor], path: str | Path, atol: float = 1e-3
 ) -> float:
+    import torch
+
     with torch.no_grad():
         ref = net.eval()(**example_inputs).float().numpy()
     sess = create_session(path, providers=["CPUExecutionProvider"])
